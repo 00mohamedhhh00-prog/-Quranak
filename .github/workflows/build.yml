@@ -39,6 +39,28 @@ jobs:
           test -f android-project/build.gradle
           test -f android-project/app/build.gradle
 
+      - name: Apply verified Kotlin compile fixes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android-project/app/src/main/java/com/zidan/quranak/MainActivity.kt")
+          s = p.read_text()
+          if "import androidx.media3.session.MediaController" not in s:
+              s = s.replace("import androidx.media3.session.*", "import androidx.media3.session.*\\nimport androidx.media3.session.MediaController")
+          old = 'bar.addView(text(label, 15f).apply { if (id == "reels") { reelsTab = this; visibility = if (online) View.VISIBLE else View.GONE } setOnClickListener { page = id; show() } }, LinearLayout.LayoutParams(0, -2, 1f))'
+          new = '''bar.addView(text(label, 15f).apply {
+                if (id == "reels") {
+                  reelsTab = this
+                  visibility = if (online) View.VISIBLE else View.GONE
+                }
+                setOnClickListener { page = id; show() }
+              }, LinearLayout.LayoutParams(0, -2, 1f))'''
+          if old in s:
+              s = s.replace(old, new)
+          p.write_text(s)
+          PY
+
       - name: Inspect Android source
         shell: bash
         run: |
